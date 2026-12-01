@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "disaster-ai"
+version = "0.1.0"
+description = "Agentic AI-Powered Disaster Assessment and Emergency Response System (flood focus)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "Apache-2.0"}
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "pydantic>=2.9.0",
+    "pydantic-settings>=2.6.0",
+    "numpy>=2.1.0",
+    "opencv-python-headless>=4.10.0",
+    "pyproj>=3.7.0",
+    "networkx>=3.4.0",
+    "google-genai>=1.0.0",
+    "python-multipart>=0.0.18",
+]
+
+[project.optional-dependencies]
+edge = ["onnxruntime>=1.20.0"]
+gcp = ["google-cloud-storage>=2.18.0", "google-cloud-firestore>=2.19.0"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src", "tests", "scripts"]
+extend-exclude = ["Arduino", "Custom Office Templates", ".venv", "B9ECED6F.Glidex_qmba6cd70vzyy!App"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "S", "N", "SIM", "RUF"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S108"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-v --tb=short"
+
+[tool.coverage.run]
+source = ["src/disaster_ai"]
+omit = ["src/disaster_ai/__init__.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false

@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agentic AI Disaster Assessment &amp; Emergency Response</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div>
+        <h1>Flood Disaster Assessment &amp; Response Console</h1>
+        <p class="subtitle">Multimodal UAV + ISRO DMSP Satellite Multi-Agent Decision Support</p>
+      </div>
+      <nav aria-label="Primary sections">
+        <ul class="nav-list">
+          <li><a href="#mission-controls">Mission</a></li>
+          <li><a href="#map-section">Map</a></li>
+          <li><a href="#priority-section">Priority Zones</a></li>
+          <li><a href="#recommendations-section">Recommendations</a></li>
+          <li><a href="#video-section">Video &amp; Exports</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="container" tabindex="-1">
+    <div id="status-banner" class="status-banner" role="status" aria-live="polite">
+      Ready. Run the seeded demo mission or upload a UAV frame/video.
+    </div>
+
+    <div id="error-summary" class="error-summary" role="alert" aria-live="assertive" hidden>
+      <h2>Input validation issues</h2>
+      <ul id="error-summary-list"></ul>
+    </div>
+
+    <section id="mission-controls" class="card" aria-labelledby="controls-heading">
+      <h2 id="controls-heading">Mission Execution</h2>
+      <div class="controls-grid">
+        <form id="demo-form" class="control-panel" novalidate>
+          <h3>Seeded Offline Demo Mission</h3>
+          <div class="field">
+            <label for="seed-input">Scenario Seed</label>
+            <input id="seed-input" name="seed" type="number" min="0" max="1000000" value="2026" aria-describedby="seed-help seed-error" />
+            <p id="seed-help" class="help-text">Deterministic synthetic flood scene (0 to 1,000,000).</p>
+            <p id="seed-error" class="field-error" role="alert" hidden></p>
+          </div>
+          <button id="run-demo-btn" type="submit" class="btn btn-primary">Run Demo Mission</button>
+        </form>
+
+        <form id="upload-form" class="control-panel" novalidate>
+          <h3>Analyze UAV Image or Video</h3>
+          <div class="field">
+            <label for="media-input">UAV Media File (.png, .jpg, .mp4, .avi)</label>
+            <input id="media-input" name="file" type="file" accept=".png,.jpg,.jpeg,.mp4,.avi" aria-describedby="media-help media-error" />
+            <p id="media-help" class="help-text">Validated by extension, MIME type, and file signature.</p>
+            <p id="media-error" class="field-error" role="alert" hidden></p>
+          </div>
+          <div class="pose-row">
+            <div class="field">
+              <label for="lat-input">UAV Latitude (deg)</label>
+              <input id="lat-input" name="lat_deg" type="number" step="0.0001" min="-90" max="90" value="13.0827" aria-describedby="pose-help lat-error" />
+              <p id="lat-error" class="field-error" role="alert" hidden></p>
+            </div>
+            <div class="field">
+              <label for="lon-input">UAV Longitude (deg)</label>
+              <input id="lon-input" name="lon_deg" type="number" step="0.0001" min="-180" max="180" value="80.2707" aria-describedby="pose-help lon-error" />
+              <p id="lon-error" class="field-error" role="alert" hidden></p>
+            </div>
+            <div class="field">
+              <label for="alt-input">Altitude AGL (m)</label>
+              <input id="alt-input" name="altitude_agl_m" type="number" step="1" min="5" max="5000" value="110" aria-describedby="pose-help alt-error" />
+              <p id="alt-error" class="field-error" role="alert" hidden></p>
+            </div>
+          </div>
+          <p id="pose-help" class="help-text">WGS84 GNSS position and height above ground for georeferencing.</p>
+          <button id="run-upload-btn" type="submit" class="btn btn-secondary">Analyze Uploaded Media</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="kpi-heading">
+      <h2 id="kpi-heading">Mission Overview</h2>
+      <dl class="kpi-grid">
+        <div class="kpi"><dt>People Detected</dt><dd id="kpi-people">0</dd></div>
+        <div class="kpi"><dt>Vehicles Detected</dt><dd id="kpi-vehicles">0</dd></div>
+        <div class="kpi"><dt>Buildings Detected</dt><dd id="kpi-buildings">0</dd></div>
+        <div class="kpi"><dt>Flooded Areas</dt><dd id="kpi-flood">0</dd></div>
+        <div class="kpi"><dt>Overall Damage</dt><dd id="kpi-damage">-</dd></div>
+        <div class="kpi"><dt>Mean Georef Error (1-sigma)</dt><dd id="kpi-uncertainty">-</dd></div>
+      </dl>
+      <p id="executive-summary" class="summary-box">No mission run yet.</p>
+    </section>
+
+    <section id="map-section" class="card" aria-labelledby="map-heading">
+      <div class="section-header">
+        <h2 id="map-heading">Georeferenced Tactical Map</h2>
+        <div class="map-toolbar" role="group" aria-label="Map zoom controls">
+          <button id="zoom-in-btn" type="button" class="btn btn-small">Zoom In (+)</button>
+          <button id="zoom-out-btn" type="button" class="btn btn-small">Zoom Out (-)</button>
+          <button id="zoom-reset-btn" type="button" class="btn btn-small">Reset View</button>
+        </div>
+      </div>
+      <p id="map-provider-note" class="help-text">Loading map configuration...</p>
+      <div id="map-container" class="map-container">
+        <div id="google-map-canvas" class="google-map-canvas" hidden></div>
+        <svg id="tactical-svg" class="tactical-svg" viewBox="0 0 760 420" role="img" aria-labelledby="svg-map-title svg-map-desc" tabindex="0">
+          <title id="svg-map-title">Georeferenced Flood Situation Map</title>
+          <desc id="svg-map-desc">Displays detected people, vehicles, buildings, flooded areas, critical facilities, dry routes, and flooded road segments. Full tabular equivalent follows below.</desc>
+        </svg>
+      </div>
+      <ul class="legend" aria-label="Map symbol legend">
+        <li><span class="swatch swatch-person" aria-hidden="true">&#9650;</span> Person</li>
+        <li><span class="swatch swatch-vehicle" aria-hidden="true">&#9632;</span> Vehicle</li>
+        <li><span class="swatch swatch-building" aria-hidden="true">&#9670;</span> Building</li>
+        <li><span class="swatch swatch-flood" aria-hidden="true">&#9679;</span> Flooded Area</li>
+        <li><span class="swatch swatch-facility" aria-hidden="true">&#9733;</span> Critical Facility</li>
+        <li><span class="swatch swatch-safe-route" aria-hidden="true">&#9473;</span> Safe Route</li>
+        <li><span class="swatch swatch-flood-road" aria-hidden="true">&#9477;</span> Flooded Road (Avoided)</li>
+      </ul>
+    </section>
+
+    <section id="priority-section" class="card" aria-labelledby="priority-heading">
+      <h2 id="priority-heading">Priority Zones &amp; Accessible Data Tables</h2>
+      <div class="table-wrap">
+        <table>
+          <caption>Ranked Disaster Priority Zones with Score Breakdown</caption>
+          <thead>
+            <tr>
+              <th scope="col">Rank</th>
+              <th scope="col">Sector</th>
+              <th scope="col">Damage Grade</th>
+              <th scope="col">Pop. at Risk</th>
+              <th scope="col">Access Score</th>
+              <th scope="col">Nearest Facility</th>
+              <th scope="col">Total Score (Breakdown)</th>
+            </tr>
+          </thead>
+          <tbody id="priority-table-body">
+            <tr><td colspan="7">Run a mission to populate priority zones.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Georeferenced Detections</h3>
+      <div class="table-wrap">
+        <table>
+          <caption>All Georeferenced Detections (Equivalent to Map Markers)</caption>
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Class</th>
+              <th scope="col">Confidence</th>
+              <th scope="col">Damage</th>
+              <th scope="col">Latitude (deg)</th>
+              <th scope="col">Longitude (deg)</th>
+              <th scope="col">1-sigma (m)</th>
+              <th scope="col">Timestamp</th>
+            </tr>
+          </thead>
+          <tbody id="detections-table-body">
+            <tr><td colspan="8">Run a mission to populate detections.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="recommendations-section" class="card" aria-labelledby="recommendations-heading">
+      <h2 id="recommendations-heading">Explainable Emergency Response Recommendations</h2>
+      <div id="recommendations-list" class="rec-list">
+        <p>No dispatch recommendations generated yet.</p>
+      </div>
+      <h3>Multi-Agent Orchestration Trace</h3>
+      <ol id="agent-trace-list" class="trace-list">
+        <li>Waiting for orchestrator execution.</li>
+      </ol>
+    </section>
+
+    <section id="video-section" class="card" aria-labelledby="video-heading">
+      <h2 id="video-heading">Annotated Video &amp; Export Deliverables</h2>
+      <div class="video-grid">
+        <div>
+          <video id="annotated-video" controls width="640" height="480" aria-describedby="video-text-summary">
+            <track id="video-captions-track" kind="captions" srclang="en" label="Frame Detections" default />
+            Your browser does not support embedded MP4 playback. Use the download link below.
+          </video>
+        </div>
+        <div>
+          <h3>Video Text Summary</h3>
+          <p id="video-text-summary" class="summary-box">Annotated UAV video summary will appear here after mission completion.</p>
+          <h3>Export Files</h3>
+          <ul class="export-links">
+            <li><a id="link-geojson" href="#video-section" aria-disabled="true">Download GeoJSON</a></li>
+            <li><a id="link-csv" href="#video-section" aria-disabled="true">Download CSV</a></li>
+            <li><a id="link-vtt" href="#video-section" aria-disabled="true">Download WebVTT Captions</a></li>
+            <li><a id="link-video" href="#video-section" aria-disabled="true">Download Annotated MP4</a></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>Agentic AI Disaster Assessment &amp; Emergency Response System &middot; Supports ISRO DMSP SatelliteSource &amp; Google Services with Offline Fallbacks.</p>
+    </div>
+  </footer>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
